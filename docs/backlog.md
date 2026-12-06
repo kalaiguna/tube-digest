@@ -11,11 +11,14 @@
 | v0.3.0 | Agents & workflow — ADK ingestion → synthesis → delivery pipeline | ✅ Done |
 | v1.0.0 | Entry point — FastAPI webhook, BackgroundTasks, health endpoint | 🔜 Next |
 | v1.1.0 | Unit tests — pytest suite covering tools, schema, agents, and main | Candidate |
-| v1.2.0 | Reliability — retry logic, error Telegram replies, structured logging | Candidate |
-| v1.3.0 | Multi-user — per-user email config stored in Firestore / env map | Candidate |
+| v1.2.0 | Quality gate — Flash-based content filter before full pipeline runs | Candidate |
+| v1.3.0 | Reliability — retry logic, error Telegram replies, structured logging | Candidate |
+| v1.4.0 | Multi-user — per-user email config stored in Firestore / env map | Candidate |
+| v1.5.0 | Email enhancements — 5 key takeaways tier + HTML concept map fallback | Candidate |
 | v2.0.0 | Playlist support — batch-digest a YouTube playlist into one email | Future |
 | v2.1.0 | Notion export — push digest blocks into a Notion page via API | Future |
 | v2.2.0 | Video Q&A — conversational follow-up about the video via Telegram | Future |
+| v2.3.0 | Gemini native video path — bypass transcript via `file_data` + `mediaResolution` | Future |
 | v3.0.0 | Web companion — dashboard showing digest history from Firestore | Future |
 
 ---
@@ -93,7 +96,64 @@ for file-level notes.
 
 ---
 
-## v1.2.0 — Reliability (Candidate)
+## v1.2.0 — Content Quality Gate (Candidate)
+
+A lightweight Gemini Flash pre-check that runs before the full pipeline. If the video
+is clickbait, AI slop, or information-poor, the pipeline exits immediately and notifies
+the user — spending ~$0.0002 instead of ~$0.20+.
+
+**Cost case:**
+
+| Scenario | Cost |
+|---|---|
+| Gate rejects video | ~$0.0002 (Flash only) |
+| Gate passes, captions exist | ~$0.02–0.05 (+ Flash gate) |
+| Gate passes, no captions | ~$0.20–0.25 (+ Flash gate) |
+
+**Pipeline position** — inserted between ingestion and synthesis:
+
+```
+ingest() → quality_gate() → synthesize() → deliver()
+                │ reject
+                ▼
+        Telegram: 🛑 Skipped — [reason]
+```
+
+**Three evaluation pillars:**
+
+| Pillar | What it detects |
+|---|---|
+| Title/Content Divergence | Sensationalist title; video body never delivers the claim |
+| Information Density (SNR) | Excessive filler, sponsor padding, same point repeated to stretch runtime |
+| AI Slop | Synthetic voiceover scripts; surface-level Wikipedia regurgitation; zero original insight |
+
+**New files required:**
+
+- `schemas/quality.py` — `ContentQualityAssessment(is_valuable, quality_score, primary_category, rejection_reason)`
+- `tools/metadata.py` — `yt-dlp --dump-json` to fetch `title`, `duration`, `description`, `channel` (required for Title/Content Divergence pillar — not currently in the pipeline)
+- `agents/quality_gate.py` — Flash call with `response_schema=ContentQualityAssessment`; samples first 2,000 words of transcript
+
+**Configuration:**
+
+- `QUALITY_THRESHOLD` env var (default `0.6`) — score below this triggers rejection; tunable without redeploy
+
+**Telegram rejection message** (requires Phase 4 `chat_id` threading):
+
+```
+🛑 Content Filter Triggered
+Title: {video_title}
+Score: {quality_score:.2f}/1.00 ({primary_category})
+Reason: {rejection_reason}
+
+Pipeline halted — kept your digest clean.
+```
+
+**Dependencies:** v1.0.0 (Phase 4) must be complete for the Telegram rejection reply.
+The gate logic itself (`quality_gate.py`) can be built and unit-tested independently.
+
+---
+
+## v1.3.0 — Reliability (Candidate)
 
 - Retry with exponential backoff for Kroki and Deepgram calls
 - Send a Telegram error message to the user when the pipeline fails (instead of silent
@@ -103,7 +163,7 @@ for file-level notes.
 
 ---
 
-## v1.3.0 — Multi-user (Candidate)
+## v1.4.0 — Multi-user (Candidate)
 
 **Problem:** `TO_EMAIL` is a single static env var — every Telegram user sends their
 digest to the same address.
@@ -113,6 +173,53 @@ digest to the same address.
   deploys)
 - Webhook handler looks up the sender's user ID and routes the email accordingly
 - Fall back to `TO_EMAIL` if no mapping exists (single-user mode preserved)
+
+---
+
+## v1.5.0 — Email Enhancements (Candidate)
+
+### 5 Key Takeaways
+
+Add a "5 Key Takeaways" numbered list as a distinct output tier in the digest email,
+positioned between the TL;DR card and the Deep Dive section.
+
+**Changes required:**
+
+- `schemas/summary.py` — add `takeaways: list[str]` field to `SynthesisResult` with
+  a validator enforcing `len == 5`
+- `agents/synthesis.py` — extend `_FLASH_PROMPT` and `_TierOneOutput` to produce
+  exactly 5 takeaway strings alongside `tldr` / `deep_dive` / `visual_map`
+- `templates/email.html` — add a `<ol>` block rendering `{{ takeaways }}`
+
+**Prompt guidance (from tube-digest-spa):** each takeaway should be a plain-language
+phrase of about 6–14 words, concrete rather than abstract, written the way a person
+would say it aloud; no trailing period; avoid filler; do not repeat the tldr.
+
+**Value:** a reader spending 20 seconds on the email can extract concrete value
+before deciding whether to read the full Deep Dive.
+
+### HTML Concept Map Fallback
+
+Render concepts as a pure HTML tree using Jinja2 loops instead of (or as a fallback
+to) the Mermaid PNG from Kroki.
+
+**Motivation:** Kroki is a non-fatal external dependency — if it fails, the email
+currently arrives without any visual map. An HTML tree rendered server-side always
+works: no external HTTP call, no base64 embedding, no outage risk.
+
+**Changes required:**
+
+- `templates/email.html` — add a Jinja2-templated `<div>` tree block that renders
+  when `diagram_bytes` is `None`
+- `tools/resend_email.py` — pass the raw `visual_map` string to the template so the
+  Jinja2 fallback can parse and render the concept nodes
+
+**Reference CSS (from tube-digest-spa):** `.concept-root` (highlighted root node) +
+`.concept-branches > li` (branch cards) + `::before` pseudo-elements for the
+connector lines — no external dependencies.
+
+**Note:** Mermaid → PNG via Kroki remains the primary path; the HTML tree is the
+fallback, not a replacement.
 
 ---
 
@@ -163,6 +270,34 @@ is the natural fit — exactly the pattern used in deutsch-adk-coach.
 
 ---
 
+## v2.3.0 — Gemini Native Video Path (Future)
+
+Bypass transcript fetching entirely by passing the YouTube URL directly to Gemini as
+a `file_data` part with `mediaResolution: "MEDIA_RESOLUTION_LOW"`.
+
+**Motivation:** Gemini's native video understanding eliminates the
+`youtube-transcript-api` → Deepgram fallback chain for supported videos, reducing
+latency and cost on the ingestion path.
+
+**Pipeline position** — new fast path before the existing caption check:
+
+```
+Gemini native video → (if unsupported/private) caption API → (if no captions) Deepgram
+```
+
+**Changes required:**
+
+- `agents/ingestion.py` — add a first-pass attempt using `google-genai`
+  `file_data` part; fall back to existing `get_transcript` → `transcribe_audio` chain
+  on `400` or video-unavailable errors
+- `synthesis.py` — `_FLASH_PROMPT` and `_PRO_PROMPT` accept either a transcript
+  string or a raw `file_data` part; the native path skips the separate transcript text
+
+**Prerequisite:** Verify Gemini model support for YouTube URLs and
+`mediaResolution` parameter availability in the `google-genai` SDK version in use.
+
+---
+
 ## v3.0.0 — Web Companion (Future)
 
 A Firestore-backed web dashboard showing:
@@ -185,6 +320,23 @@ code changes required — this is a dev workflow improvement only.
 `adk web` (ships with `google-adk`) provides a local browser UI for inspecting agent
 runs and tool call events. Useful for debugging synthesis prompts without triggering
 the full Telegram → email pipeline.
+
+### `part.thought` guard in synthesis (model upgrade note)
+
+When upgrading to Gemini 2.5 Flash or Pro with thinking enabled, the response
+`candidates[0].content.parts` array includes `{thought: True, text: "..."}` chunks
+before the final answer. The current `synthesis.py` calls `flash_response.text`
+which the SDK resolves correctly, but if switching to manual parts iteration (e.g.
+for streaming), add an explicit guard: `if not part.thought`.
+
+No code change needed today; add the guard at the point of model upgrade.
+
+### Markdown escaper reference (future export feature)
+
+tube-digest-spa ships a production-tested `markdownText()` function that correctly
+escapes `\ \` ` * _ [] <> |` and leading syntax characters (`#`, `+-`, `\d.`) for
+safe Markdown output. Use as the reference implementation when adding Markdown export
+to Notion (v2.1.0) or any future `/export` Telegram command.
 
 ---
 
