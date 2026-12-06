@@ -10,8 +10,8 @@
 | v0.2.0 | Core tools — transcript, Deepgram stream, Kroki, Resend, Pydantic schema | ✅ Done |
 | v0.3.0 | Agents & workflow — ADK ingestion → synthesis → delivery pipeline | ✅ Done |
 | v1.0.0 | Entry point — FastAPI webhook, BackgroundTasks, health endpoint | ✅ Done |
-| v1.1.0 | Unit tests — pytest suite covering tools, schema, agents, and main | 🔜 Next |
-| v1.2.0 | Quality gate — Flash-based content filter before full pipeline runs | Candidate |
+| v1.1.0 | Unit tests — pytest suite covering tools, schema, agents, and main | ✅ Done |
+| v1.2.0 | Quality gate — Flash-based content filter before full pipeline runs | 🔜 Next |
 | v1.3.0 | Reliability — retry logic, error Telegram replies, structured logging | Candidate |
 | v1.4.0 | Multi-user — per-user email config stored in Firestore / env map | Candidate |
 | v1.5.0 | Email enhancements — 5 key takeaways tier + HTML concept map fallback | Candidate |
