@@ -49,13 +49,13 @@ async def get_transcript(video_url: str) -> tuple[str, str]:
     loop = asyncio.get_running_loop()
     transcript_list = await loop.run_in_executor(
         None,
-        lambda: YouTubeTranscriptApi.get_transcript(
+        lambda: YouTubeTranscriptApi().fetch(
             video_id,
             languages=["en", "en-US", "en-GB"],
         ),
     )
 
-    text = " ".join(entry["text"] for entry in transcript_list)
+    text = " ".join(entry.text for entry in transcript_list)
     # Collapse artefacts like "[Music]" and "[Applause]"
     text = re.sub(r"\[[^\]]+\]", "", text)
     text = re.sub(r"\s{2,}", " ", text).strip()
