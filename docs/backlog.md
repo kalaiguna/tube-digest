@@ -9,8 +9,8 @@
 | v0.1.0 | Scaffolding — `requirements.txt`, Dockerfile, directory structure | ✅ Done |
 | v0.2.0 | Core tools — transcript, Deepgram stream, Kroki, Resend, Pydantic schema | ✅ Done |
 | v0.3.0 | Agents & workflow — ADK ingestion → synthesis → delivery pipeline | ✅ Done |
-| v1.0.0 | Entry point — FastAPI webhook, BackgroundTasks, health endpoint | 🔜 Next |
-| v1.1.0 | Unit tests — pytest suite covering tools, schema, agents, and main | Candidate |
+| v1.0.0 | Entry point — FastAPI webhook, BackgroundTasks, health endpoint | ✅ Done |
+| v1.1.0 | Unit tests — pytest suite covering tools, schema, agents, and main | 🔜 Next |
 | v1.2.0 | Quality gate — Flash-based content filter before full pipeline runs | Candidate |
 | v1.3.0 | Reliability — retry logic, error Telegram replies, structured logging | Candidate |
 | v1.4.0 | Multi-user — per-user email config stored in Firestore / env map | Candidate |
@@ -63,12 +63,14 @@ for file-level notes.
 
 ---
 
-## v1.0.0 — Entry Point 🔜
+## v1.0.0 — Entry Point ✅
 
 - `main.py` — FastAPI `/telegram-webhook` with `BackgroundTasks`
-- `X-Telegram-Bot-Api-Secret-Token` validation
+- `X-Telegram-Bot-Api-Secret-Token` validation (403 on mismatch)
+- URL extracted from `message.text` via regex; 400 when no URL present
+- Background task wrapper logs workflow exceptions without crashing the process
 - `/health` endpoint for Cloud Run probes
-- Startup env-var validation
+- Startup env-var validation — raises `RuntimeError` on missing vars before accepting traffic
 
 See [implementation-plan.md — Phase 4](implementation-plan.md#phase-4--entry-point)
 for file-level notes.

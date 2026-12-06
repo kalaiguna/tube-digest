@@ -14,4 +14,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Phase 3: Agents & workflow — `ingestion.py` (transcript → Deepgram fallback),
   `synthesis.py` (Gemini Flash structured + Pro prose two-pass), `delivery.py`
   (Kroki non-fatal + Resend), `workflow.py` sequential pipeline orchestrator.
+- Phase 4: Entry point — `main.py` with FastAPI `/telegram-webhook` (BackgroundTasks,
+  secret-token validation, URL extraction), `GET /health`, and startup env-var validation.
 - `docs/` structure: `spec.md`, `guide.md`, `implementation-plan.md`, `backlog.md`.

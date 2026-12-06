@@ -28,8 +28,8 @@ Based on the execution plan in the project brief and Phase 1–2 implementation.
 | 1 | v0.1.0 | ✅ Done | Scaffolding: `requirements.txt`, `Dockerfile`, directory structure, `__init__.py` stubs |
 | 2 | v0.2.0 | ✅ Done | Core tools: `transcript.py`, `deepgram_stream.py`, `kroki.py`, `resend_email.py`, `schemas/summary.py`, `templates/email.html` |
 | 3 | v0.3.0 | ✅ Done | Agents & workflow: `ingestion.py`, `synthesis.py`, `delivery.py`, `workflow.py` |
-| 4 | v1.0.0 | 🔜 Next | Entry point: `main.py` — FastAPI webhook + BackgroundTasks wiring |
-| 5 | v1.1.0 | Candidate | Unit tests — pytest suite, all external services mocked |
+| 4 | v1.0.0 | ✅ Done | Entry point: `main.py` — FastAPI webhook + BackgroundTasks wiring |
+| 5 | v1.1.0 | 🔜 Next | Unit tests — pytest suite, all external services mocked |
 
 ---
 
