@@ -9,18 +9,27 @@ from youtube_transcript_api import (
 )
 
 
+_YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com"}
+_YOUTU_BE_HOSTS = {"youtu.be", "www.youtu.be"}
+
+
 def _extract_video_id(url: str) -> str:
     """Parse a YouTube URL and return the video ID."""
     parsed = urlparse(url)
 
+    if parsed.scheme not in ("https", "http") or parsed.username or parsed.password or parsed.port:
+        raise ValueError(f"Cannot extract video ID from URL: {url}")
+
     # youtu.be/<id>
-    if parsed.netloc in ("youtu.be", "www.youtu.be"):
+    if parsed.netloc in _YOUTU_BE_HOSTS:
         return parsed.path.lstrip("/")
 
     # youtube.com/watch?v=<id>  or  /shorts/<id>  or  /embed/<id>  or  /v/<id>
-    if "youtube.com" in parsed.netloc:
+    if parsed.netloc in _YOUTUBE_HOSTS:
         qs = parse_qs(parsed.query)
         if "v" in qs:
+            if len(qs["v"]) != 1:
+                raise ValueError(f"Ambiguous video ID (multiple v= params) in URL: {url}")
             return qs["v"][0]
         path_parts = [p for p in parsed.path.split("/") if p]
         if len(path_parts) >= 2 and path_parts[0] in ("shorts", "embed", "v"):
