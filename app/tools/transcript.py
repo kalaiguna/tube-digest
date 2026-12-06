@@ -49,7 +49,7 @@ async def get_transcript(video_url: str) -> tuple[str, str]:
     loop = asyncio.get_running_loop()
     transcript_list = await loop.run_in_executor(
         None,
-        lambda: YouTubeTranscriptApi.get_transcript(
+        lambda: YouTubeTranscriptApi().fetch(
             video_id,
             languages=["en", "en-US", "en-GB"],
         ),
