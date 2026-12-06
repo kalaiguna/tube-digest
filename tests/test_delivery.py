@@ -1,7 +1,7 @@
 """T28-T30: Delivery agent Kroki + email dispatch."""
 
 import pytest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 
 from agents.delivery import deliver
@@ -33,7 +33,7 @@ async def test_deliver_kroki_failure_sends_without_diagram(monkeypatch):
     mock_email = AsyncMock(return_value="email_2")
     with patch("agents.delivery.render_diagram",
                AsyncMock(side_effect=httpx.HTTPStatusError(
-                   "fail", request=None, response=None))), \
+                   "fail", request=MagicMock(), response=MagicMock()))), \
          patch("agents.delivery.send_digest_email", mock_email):
         await deliver(RESULT, video_url=VIDEO_URL)
     _, kwargs = mock_email.call_args

@@ -55,7 +55,7 @@ async def get_transcript(video_url: str) -> tuple[str, str]:
         ),
     )
 
-    text = " ".join(entry["text"] for entry in transcript_list)
+    text = " ".join(entry.text for entry in transcript_list)
     # Collapse artefacts like "[Music]" and "[Applause]"
     text = re.sub(r"\[[^\]]+\]", "", text)
     text = re.sub(r"\s{2,}", " ", text).strip()
